@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MathFlow Lab</title>
+  <style>
+    :root{
+      --ink:#152034;
+      --muted:#64748b;
+      --paper:#fffaf0;
+      --panel:#ffffff;
+      --line:#d9e2ef;
+      --sky:#0f3b57;
+      --night:#102033;
+      --blue:#1d9bf0;
+      --teal:#10b981;
+      --coral:#f97363;
+      --gold:#f6bd30;
+      --plum:#7c3aed;
+      --red:#ef4444;
+      --green:#16a34a;
+      --radius:8px;
+      --shadow:0 18px 42px rgba(3, 10, 25, .24);
+    }
+
+    *{ box-sizing:border-box; }
+
+    html, body{ height:100%; }
+
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:Arial, Helvetica, sans-serif;
+      color:#f8fafc;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(255,255,255,.04) 1px, transparent 1px),
+        linear-gradient(135deg, var(--night), var(--sky) 52%, #19324f);
+      background-size:34px 34px, 34px 34px, auto;
+      overflow-x:hidden;
+    }
+
+    button, input{ font:inherit; }
+
+    .app{
+      width:min(1440px, 100%);
+      min-height:100vh;
+      margin:0 auto;
+      padding:clamp(10px, 1.6vw, 22px);
+      display:grid;
+      grid-template-rows:auto 1fr;
+      gap:clamp(10px, 1.4vw, 18px);
+    }
+
+    .topbar{
+      display:grid;
+      grid-template-columns:minmax(0, 1fr) auto;
+      gap:14px;
+      align-items:end;
+    }
+
+    .brand h1{
+      margin:0;
+      font-size:clamp(2rem, 5vw, 4.6rem);
+      line-height:.92;
+      letter-spacing:0;
+    }
+
+    .brand p{
+      max-width:860px;
+      margin:8px 0 0;
+      color:rgba(248,250,252,.82);
+      font-size:clamp(.95rem, 1.4vw, 1.1rem);
+      line-height:1.45;
+    }
+
+    .badges{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-top:12px;
+    }
+
+    .pill{
+      min-height:34px;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      border:1px solid rgba(255,255,255,.24);
+      background:rgba(255,255,255,.12);
+      color:#fff;
+      padding:8px 12px;
+      border-radius:999px;
+      font-weight:800;
+      backdrop-filter:blur(12px);
+    }
+
+    .main{
+      min-height:0;
+      display:grid;
+      grid-template-columns:minmax(0, 1fr) minmax(300px, 390px);
+      gap:clamp(10px, 1.4vw, 18px);
+    }
+
+    .panel,
+    .side-card{
+      border:1px solid rgba(255,255,255,.18);
+      background:rgba(255,255,255,.11);
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(18px);
+      border-radius:var(--radius);
+      overflow:hidden;
+    }
+
+    .panel{
+      min-height:0;
+      display:grid;
+      grid-template-rows:auto 1fr auto;
+    }
+
+    .panel-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:14px 16px;
+      border-bottom:1px solid rgba(255,255,255,.17);
+      background:rgba(255,255,255,.09);
+    }
+
+    .panel-head strong{
+      font-size:clamp(1rem, 1.5vw, 1.25rem);
+      overflow-wrap:anywhere;
+    }
+
+    .tag{
+      flex:0 0 auto;
+      color:#102033;
+      background:linear-gradient(90deg, var(--gold), #fde68a);
+      padding:8px 10px;
+      border-radius:999px;
+      font-weight:900;
+      font-size:.9rem;
+      max-width:48%;
+      text-align:center;
+    }
+
+    .stage-wrap{
+      min-height:0;
+      padding:clamp(10px, 1.4vw, 16px);
+      display:grid;
+      grid-template-columns:minmax(0, 1.05fr) minmax(300px, .75fr);
+      gap:clamp(10px, 1.3vw, 16px);
+    }
+
+    .stage{
+      position:relative;
+      min-height:clamp(330px, 56vh, 650px);
+      border-radius:var(--radius);
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.16);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.04)),
+        linear-gradient(135deg, #114763, #1b6174 48%, #293a67);
+    }
+
+    .stage::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:
+        linear-gradient(90deg, transparent 0 12%, rgba(255,255,255,.06) 12% 13%, transparent 13% 24%),
+        linear-gradient(180deg, transparent 0 18%, rgba(255,255,255,.06) 18% 19%, transparent 19% 40%);
+      background-size:180px 140px;
+      opacity:.8;
+    }
+
+    .gantry{
+      position:absolute;
+      left:6%;
+      right:6%;
+      top:8%;
+      height:54px;
+      border:3px solid rgba(255,255,255,.36);
+      border-bottom:0;
+      border-radius:8px 8px 0 0;
+    }
+
+    .gantry::before,
+    .gantry::after{
+      content:"";
+      position:absolute;
+      bottom:-260px;
+      width:10px;
+      height:260px;
+      background:rgba(255,255,255,.24);
+    }
+
+    .gantry::before{ left:8%; }
+    .gantry::after{ right:8%; }
+
+    .fraction-machine{
+      position:absolute;
+      left:50%;
+      top:50%;
+      transform:translate(-50%, -50%);
+      width:min(620px, 90%);
+      aspect-ratio:1.75;
+      color:var(--ink);
+      background:
+        linear-gradient(180deg, #ffffff, #e7f1ff);
+      border:1px solid #bfd1e7;
+      border-radius:8px;
+      box-shadow:0 24px 44px rgba(2,8,23,.28);
+      overflow:hidden;
+    }
+
+    .machine-title{
+      position:absolute;
+      left:18px;
+      top:14px;
+      z-index:2;
+      display:grid;
+      gap:2px;
+    }
+
+    .machine-title strong{
+      font-size:clamp(.95rem, 1.4vw, 1.2rem);
+      font-weight:1000;
+    }
+
+    .machine-title span{
+      color:var(--muted);
+      font-weight:800;
+      font-size:.85rem;
+    }
+
+    .fraction-display{
+      position:absolute;
+      left:6%;
+      bottom:16%;
+      width:38%;
+      height:50%;
+      display:grid;
+      place-items:center;
+      background:var(--paper);
+      border:3px solid #213047;
+      border-radius:8px;
+      box-shadow:inset 0 -8px 0 rgba(0,0,0,.08);
+    }
+
+    .fraction{
+      display:inline-grid;
+      min-width:104px;
+      text-align:center;
+      color:#162235;
+      font-weight:1000;
+      line-height:1;
+    }
+
+    .fraction .top,
+    .fraction .bottom{ font-size:clamp(2.2rem, 5vw, 4.4rem); }
+
+    .fraction .bar{
+      height:5px;
+      margin:6px 0;
+      background:#162235;
+      border-radius:999px;
+    }
+
+    .mix-window{
+      position:absolute;
+      right:7%;
+      bottom:14%;
+      width:36%;
+      height:54%;
+      border:3px solid #213047;
+      border-radius:8px;
+      background:#eef7ff;
+      overflow:hidden;
+    }
+
+    .balance-indicator{
+      position:absolute;
+      right:7%;
+      top:22%;
+      width:36%;
+      min-height:46px;
+      display:grid;
+      place-items:center;
+      color:#102033;
+      background:#ffffff;
+      border:2px solid #213047;
+      border-radius:8px;
+      font-weight:1000;
+      box-shadow:0 8px 16px rgba(2,8,23,.12);
+    }
+
+    .balance-indicator small{
+      display:block;
+      color:#64748b;
+      font-size:.72rem;
+      text-align:center;
+      text-transform:uppercase;
+      letter-spacing:.05em;
+    }
+
+    .balance-indicator span{
+      display:block;
+      text-align:center;
+      font-size:1.35rem;
+      line-height:1;
+    }
+
+    .mix-fill{
+      position:absolute;
+      left:0;
+      right:0;
+      bottom:0;
+      height:35%;
+      transition:height .22s ease, background .22s ease;
+      background:linear-gradient(180deg, var(--coral), var(--red));
+    }
+
+    .mix-fill::before{
+      content:"";
+      position:absolute;
+      left:-10%;
+      top:-13px;
+      width:120%;
+      height:26px;
+      border-radius:50%;
+      background:rgba(255,255,255,.45);
+      animation:wave 2s ease-in-out infinite;
+    }
+
+    @keyframes wave{
+      0%,100%{ transform:translateX(-8px); }
+      50%{ transform:translateX(8px); }
+    }
+
+    .belt{
+      position:absolute;
+      left:0;
+      right:0;
+      bottom:0;
+      height:52px;
+      border-top:1px solid #91a3bb;
+      background:repeating-linear-gradient(90deg, #9eafc5 0 26px, #d5dfec 26px 52px);
+      animation:belt 1s linear infinite;
+    }
+
+    @keyframes belt{
+      from{ background-position:0 0; }
+      to{ background-position:52px 0; }
+    }
+
+    .tile{
+      position:absolute;
+      bottom:62px;
+      width:58px;
+      height:58px;
+      display:grid;
+      place-items:center;
+      border-radius:8px;
+      border:1px solid #b7c7db;
+      background:#fff;
+      color:#162235;
+      font-weight:1000;
+      box-shadow:0 12px 22px rgba(0,0,0,.18);
+      animation:tileRun 5.8s linear infinite;
+    }
+
+    .tile.one{ left:5%; animation-delay:0s; }
+    .tile.two{ left:5%; animation-delay:-1.8s; background:#fff7d6; }
+    .tile.three{ left:5%; animation-delay:-3.6s; background:#dff8f1; }
+
+    @keyframes tileRun{
+      from{ transform:translateX(0) rotate(0deg); }
+      to{ transform:translateX(72vw) rotate(360deg); }
+    }
+
+    .signal{
+      position:absolute;
+      right:16px;
+      top:16px;
+      display:grid;
+      grid-template-columns:repeat(3, 16px);
+      gap:8px;
+    }
+
+    .signal span{
+      width:16px;
+      height:16px;
+      border-radius:50%;
+      background:#94a3b8;
+      box-shadow:0 0 0 transparent;
+      transition:.2s ease;
+    }
+
+    .signal.good span:nth-child(3){ background:var(--green); box-shadow:0 0 18px rgba(22,163,74,.8); }
+    .signal.warn span:nth-child(2){ background:var(--gold); box-shadow:0 0 18px rgba(246,189,48,.8); }
+    .signal.bad span:nth-child(1){ background:var(--red); box-shadow:0 0 18px rgba(239,68,68,.8); }
+
+    .workbench{
+      min-height:0;
+      display:grid;
+      grid-template-rows:auto 1fr auto;
+      gap:10px;
+    }
+
+    .card{
+      color:var(--ink);
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      padding:14px;
+      box-shadow:0 12px 22px rgba(2,8,23,.1);
+    }
+
+    .challenge{
+      display:grid;
+      gap:10px;
+    }
+
+    .challenge h2,
+    .card h3,
+    .side-card h2{
+      margin:0;
+      font-size:clamp(1rem, 1.5vw, 1.25rem);
+    }
+
+    .challenge p{
+      margin:0;
+      color:#334155;
+      line-height:1.45;
+    }
+
+    .fraction-row{
+      display:grid;
+      grid-template-columns:1fr auto 1fr;
+      align-items:center;
+      gap:10px;
+      margin-top:6px;
+    }
+
+    .fraction-card{
+      min-height:104px;
+      display:grid;
+      place-items:center;
+      background:#f8fafc;
+      border:1px solid #dbe4ef;
+      border-radius:8px;
+    }
+
+    .equals{
+      color:#102033;
+      font-size:2rem;
+      font-weight:1000;
+    }
+
+    .controls{
+      display:grid;
+      gap:10px;
+    }
+
+    .label-row{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      align-items:center;
+      font-weight:1000;
+      margin-bottom:8px;
+    }
+
+    .label-row span:last-child{
+      color:#075985;
+      text-align:right;
+      overflow-wrap:anywhere;
+    }
+
+    .slider{ width:100%; accent-color:var(--blue); }
+
+    .stepper{
+      display:grid;
+      grid-template-columns:46px 46px minmax(90px, 1fr) 46px 46px;
+      gap:8px;
+      align-items:center;
+      margin-top:10px;
+    }
+
+    .stepper button,
+    .icon-btn{
+      width:46px;
+      height:42px;
+      border:0;
+      border-radius:8px;
+      cursor:pointer;
+      color:#102033;
+      background:#e0f2fe;
+      font-weight:1000;
+      transition:transform .14s ease, background .14s ease;
+    }
+
+    .stepper button:hover,
+    .icon-btn:hover,
+    .btn:hover{ transform:translateY(-1px); }
+
+    .value-display{
+      min-height:42px;
+      display:grid;
+      place-items:center;
+      border:1px solid #dbe4ef;
+      background:#f8fafc;
+      border-radius:8px;
+      font-weight:1000;
+      text-align:center;
+      padding:4px;
+      overflow-wrap:anywhere;
+    }
+
+    .feedback{
+      min-height:136px;
+      line-height:1.42;
+    }
+
+    .status-percent{
+      min-height:34px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:8px 10px;
+      color:#102033;
+      background:#e0f2fe;
+      border:1px solid #bae6fd;
+      border-radius:8px;
+      font-weight:1000;
+    }
+
+    .feedback.good{ background:#ecfdf5; border-color:#a7f3d0; color:#14532d; }
+    .feedback.warn{ background:#fffbeb; border-color:#fde68a; color:#713f12; }
+    .feedback.bad{ background:#fff1f2; border-color:#fecdd3; color:#881337; }
+
+    .actions{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+    }
+
+    .btn{
+      min-height:42px;
+      border:0;
+      border-radius:8px;
+      padding:10px 14px;
+      cursor:pointer;
+      font-weight:1000;
+      transition:transform .14s ease, opacity .14s ease;
+    }
+
+    .btn:disabled{
+      opacity:.52;
+      cursor:not-allowed;
+      transform:none;
+    }
+
+    .btn-primary{ color:#fff; background:linear-gradient(90deg, var(--blue), var(--plum)); }
+    .btn-secondary{ color:#102033; background:#fff; }
+    .btn-danger{ color:#fff; background:linear-gradient(90deg, var(--coral), var(--red)); }
+
+    .sidebar{
+      min-height:0;
+      display:grid;
+      grid-template-rows:auto auto minmax(0, 1fr);
+      gap:clamp(10px, 1.3vw, 16px);
+    }
+
+    .side-card{
+      padding:14px;
+    }
+
+    .timer{
+      margin:10px 0;
+      padding:12px;
+      color:#102033;
+      background:linear-gradient(90deg, #fef3c7, #e0f2fe);
+      border-radius:8px;
+      text-align:center;
+      font-size:clamp(2rem, 4vw, 3.3rem);
+      line-height:1;
+      font-weight:1000;
+    }
+
+    .metric{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:9px 0;
+      border-top:1px solid rgba(255,255,255,.16);
+      color:rgba(255,255,255,.85);
+    }
+
+    .metric strong{ color:#fff; overflow-wrap:anywhere; text-align:right; }
+
+    .contract-text{
+      margin:10px 0 12px;
+      line-height:1.45;
+      color:rgba(255,255,255,.84);
+    }
+
+    .info-grid{
+      display:grid;
+      gap:8px;
+    }
+
+    .info-item{
+      color:#102033;
+      background:rgba(255,255,255,.9);
+      border-radius:8px;
+      padding:10px;
+      border:1px solid rgba(255,255,255,.65);
+    }
+
+    .info-item small{
+      display:block;
+      color:#64748b;
+      font-weight:900;
+      text-transform:uppercase;
+      font-size:.72rem;
+      letter-spacing:.05em;
+      margin-bottom:3px;
+    }
+
+    .info-item strong{ overflow-wrap:anywhere; }
+
+    .progress-map{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(34px, 1fr));
+      gap:6px;
+      margin-top:12px;
+    }
+
+    .node{
+      aspect-ratio:1;
+      display:grid;
+      place-items:center;
+      border-radius:8px;
+      background:rgba(255,255,255,.14);
+      border:1px solid rgba(255,255,255,.18);
+      color:rgba(255,255,255,.82);
+      font-weight:1000;
+    }
+
+    .node.active{
+      color:#102033;
+      background:var(--gold);
+    }
+
+    .node.done{
+      color:#fff;
+      background:var(--green);
+    }
+
+    .log-card{
+      min-height:0;
+      display:grid;
+      grid-template-rows:auto minmax(0, 1fr);
+    }
+
+    .log-list{
+      min-height:120px;
+      overflow:auto;
+      padding-right:4px;
+      display:grid;
+      align-content:start;
+      gap:8px;
+    }
+
+    .log-item{
+      color:#102033;
+      background:rgba(255,255,255,.9);
+      border:1px solid rgba(255,255,255,.66);
+      border-radius:8px;
+      padding:9px 10px;
+      line-height:1.35;
+      font-size:.92rem;
+    }
+
+    .toast{
+      position:fixed;
+      left:50%;
+      bottom:18px;
+      transform:translate(-50%, 24px);
+      opacity:0;
+      color:#102033;
+      background:#fff;
+      border:1px solid #dbe4ef;
+      border-radius:8px;
+      padding:12px 16px;
+      box-shadow:0 18px 36px rgba(2,8,23,.25);
+      font-weight:1000;
+      pointer-events:none;
+      transition:.18s ease;
+      z-index:10;
+    }
+
+    .toast.show{
+      transform:translate(-50%, 0);
+      opacity:1;
+    }
+
+    .confetti{
+      position:absolute;
+      width:10px;
+      height:18px;
+      border-radius:3px;
+      animation:confetti 950ms ease-out forwards;
+      z-index:8;
+    }
+
+    @keyframes confetti{
+      100%{ transform:translateY(170px) rotate(420deg); opacity:0; }
+    }
+
+    @media (max-width:1100px){
+      .main,
+      .stage-wrap{ grid-template-columns:1fr; }
+      .sidebar{ grid-template-rows:auto auto auto; }
+      .log-list{ max-height:220px; }
+      .stage{ min-height:clamp(310px, 48vh, 520px); }
+    }
+
+    @media (max-width:720px){
+      body{ overflow:auto; }
+      .app{ min-height:auto; }
+      .topbar{ grid-template-columns:1fr; align-items:start; }
+      .tag{ max-width:100%; }
+      .panel-head{ align-items:flex-start; flex-direction:column; }
+      .fraction-row{ grid-template-columns:1fr; }
+      .equals{ text-align:center; line-height:.6; }
+      .stepper{ grid-template-columns:42px 42px minmax(74px, 1fr) 42px 42px; }
+      .stepper button{ width:42px; }
+      .actions .btn{ flex:1 1 150px; }
+      .fraction-machine{ width:94%; }
+      .tile{ width:48px; height:48px; }
+    }
+
+    @media (max-height:760px) and (min-width:1101px){
+      .brand p,
+      .badges{ display:none; }
+      .stage{ min-height:calc(100vh - 154px); }
+      .feedback{ min-height:112px; }
+      .timer{ font-size:2.2rem; }
+      .metric{ padding:7px 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>MathFlow Lab</h1>
+        <p>Calibra procesos con regla de tres, porcentajes, proporcionalidad y fracciones. Ajusta cada control para estabilizar las estaciones del laboratorio y sellar todos los lotes.</p>
+        <div class="badges">
+          <span class="pill">Regla de tres</span>
+          <span class="pill">Porcentajes</span>
+          <span class="pill">Fracciones</span>
+          <span class="pill">Ventana adaptable</span>
+        </div>
+      </div>
+      <div class="pill">Objetivo: estabilizar el sistema</div>
+    </header>
+
+    <main class="main">
+      <section class="panel">
+        <div class="panel-head">
+          <strong id="stationTitle">Estacion 1</strong>
+          <div class="tag" id="mathType">Fraccion equivalente</div>
+        </div>
+
+        <div class="stage-wrap">
+          <div class="stage" id="scene">
+            <div class="gantry"></div>
+            <div class="fraction-machine">
+              <div class="machine-title">
+                <strong id="machineName">Modulo activo</strong>
+                <span>Ajusta la pieza que falta</span>
+              </div>
+              <div class="signal bad" id="signal"><span></span><span></span><span></span></div>
+              <div class="fraction-display">
+                <div class="fraction">
+                  <span class="top" id="displayTop">0</span>
+                  <span class="bar"></span>
+                  <span class="bottom" id="displayBottom">1</span>
+                </div>
+              </div>
+              <div class="balance-indicator">
+                <div>
+                  <small>Balance</small>
+                  <span id="balancePct">0%</span>
+                </div>
+              </div>
+              <div class="mix-window">
+                <div class="mix-fill" id="mixFill"></div>
+              </div>
+            </div>
+            <div class="tile one">1/2</div>
+            <div class="tile two">3/4</div>
+            <div class="tile three">5/8</div>
+            <div class="belt"></div>
+          </div>
+
+          <div class="workbench">
+            <section class="card challenge">
+              <h2 id="problemTitle">Reto activo</h2>
+              <p id="contractText"></p>
+              <div class="fraction-row">
+                <div class="fraction-card" id="leftFraction"></div>
+                <div class="equals">=</div>
+                <div class="fraction-card" id="rightFraction"></div>
+              </div>
+            </section>
+
+            <section class="card controls">
+              <div>
+                <div class="label-row">
+                  <span id="controlLabel">Numerador</span>
+                  <span id="controlValue">0</span>
+                </div>
+                <input class="slider" id="slider" type="range" min="0" max="100" value="0" step="1" />
+                <div class="stepper">
+                  <button id="minusBig" aria-label="Restar grande">--</button>
+                  <button id="minusSmall" aria-label="Restar pequeno">-</button>
+                  <div class="value-display" id="valueDisplay">0</div>
+                  <button id="plusSmall" aria-label="Sumar pequeno">+</button>
+                  <button id="plusBig" aria-label="Sumar grande">++</button>
+                </div>
+              </div>
+              <div class="status-percent">
+                <span>Balance del proceso</span>
+                <strong id="statePercent">0%</strong>
+              </div>
+              <div class="card feedback bad" id="stateBox">Mueve el control para construir la fraccion correcta.</div>
+            </section>
+
+            <div class="actions">
+              <button class="btn btn-primary" id="sealBtn" disabled>Sellar lote</button>
+              <button class="btn btn-secondary" id="guideBtn">Mostrar guia matematica</button>
+              <button class="btn btn-danger" id="resetBtn">Reiniciar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="side-card">
+          <h2>Marcador</h2>
+          <div class="timer" id="timer">0.0 s</div>
+          <div class="metric"><span>Puntos</span><strong id="score">0</strong></div>
+          <div class="metric"><span>Lotes sellados</span><strong id="lots">0</strong></div>
+          <div class="metric"><span>Ajustes realizados</span><strong id="moves">0</strong></div>
+          <div class="metric"><span>Tiempo acumulado</span><strong id="totalTime">0.0 s</strong></div>
+          <div class="metric"><span>Mejor estacion</span><strong id="bestTime">-</strong></div>
+        </section>
+
+        <section class="side-card">
+          <h2>Datos del reto</h2>
+          <div class="info-grid" id="infoGrid"></div>
+          <div class="progress-map" id="progressMap"></div>
+        </section>
+
+        <section class="side-card log-card">
+          <h2>Bitacora</h2>
+          <div class="log-list" id="logList">
+            <div class="log-item">El laboratorio esta listo para iniciar el primer lote.</div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">Mensaje</div>
+
+  <script>
+    const levels = [
+      {
+        title:"Estacion 1 - Mezcladora quimica",
+        machine:"Mezcladora de concentracion",
+        type:"Proporcionalidad directa",
+        label:"Reactivo dosificado",
+        unit:"mL",
+        min:20,
+        max:80,
+        step:0.5,
+        start:30,
+        small:0.5,
+        big:5,
+        target:50,
+        tolerance:1,
+        displayDenominator:"mL",
+        contract:"Prepara 1250 mL de mezcla manteniendo la misma concentracion de la receta base.",
+        left:{ top:"18 mL", bottom:"450 mL" },
+        right:{ top:"?", bottom:"1250 mL" },
+        info:[
+          ["Receta base","18 mL de reactivo en 450 mL"],
+          ["Produccion objetivo","1250 mL"],
+          ["Condicion","Conservar la proporcion exacta"]
+        ],
+        explanation:"18 / 450 = x / 1250. Entonces x = (18 x 1250) / 450 = 50 mL.",
+        under:"La mezcla queda diluida y pierde concentracion.",
+        over:"La mezcla queda demasiado concentrada."
+      },
+      {
+        title:"Estacion 2 - Presupuesto de produccion",
+        machine:"Modulo de costos",
+        type:"Regla de tres",
+        label:"Presupuesto asignado",
+        unit:"$",
+        min:1300000,
+        max:2300000,
+        step:10000,
+        start:1600000,
+        small:10000,
+        big:100000,
+        target:1900000,
+        tolerance:20000,
+        displayDenominator:"COP",
+        contract:"Presupuesta un pedido mas grande sin alterar el costo unitario aprobado por la planta.",
+        left:{ top:"320 unidades", bottom:"$1.280.000" },
+        right:{ top:"475 unidades", bottom:"?" },
+        info:[
+          ["Pedido base","320 unidades cuestan $1.280.000"],
+          ["Nuevo pedido","475 unidades"],
+          ["Condicion","Mantener costo proporcional"]
+        ],
+        explanation:"Costo unitario = 1.280.000 / 320 = 4.000. Para 475 unidades: 475 x 4.000 = $1.900.000.",
+        under:"El presupuesto no alcanza para producir todo el lote.",
+        over:"Se asignan recursos de mas y baja la eficiencia."
+      },
+      {
+        title:"Estacion 3 - Etiquetado comercial",
+        machine:"Modulo de descuento",
+        type:"Porcentajes",
+        label:"Precio marcado",
+        unit:"$",
+        min:600000,
+        max:860000,
+        step:1000,
+        start:780000,
+        small:1000,
+        big:20000,
+        target:705200,
+        tolerance:1200,
+        displayDenominator:"COP",
+        contract:"Aplica el descuento institucional exacto antes de despachar el producto.",
+        left:{ top:"$860.000", bottom:"- 18%" },
+        right:{ top:"Precio final", bottom:"?" },
+        info:[
+          ["Precio base","$860.000"],
+          ["Descuento","18%"],
+          ["Respuesta","$705.200"]
+        ],
+        explanation:"Precio final = 860.000 x (1 - 0,18) = 860.000 x 0,82 = $705.200.",
+        under:"El descuento es excesivo y reduce demasiado el ingreso.",
+        over:"El cliente recibe un descuento menor al establecido."
+      },
+      {
+        title:"Estacion 4 - Reactor espejo",
+        machine:"Forja de equivalencias",
+        type:"Fraccion equivalente",
+        label:"Numerador faltante",
+        unit:"",
+        min:0,
+        max:24,
+        step:1,
+        start:4,
+        small:1,
+        big:3,
+        target:15,
+        tolerance:0,
+        displayDenominator:"20",
+        contract:"Completa la fraccion equivalente: 3/4 = ?/20.",
+        left:{ top:"3", bottom:"4" },
+        right:{ top:"?", bottom:"20" },
+        info:[
+          ["Operacion","Equivalencia"],
+          ["Dato clave","4 se multiplica por 5 para llegar a 20"],
+          ["Respuesta","15/20"]
+        ],
+        explanation:"Si 4 x 5 = 20, entonces 3 x 5 = 15. Por eso 3/4 = 15/20.",
+        under:"El numerador queda pequeno y representa menos que 3/4.",
+        over:"El numerador queda grande y representa mas que 3/4."
+      },
+      {
+        title:"Estacion 5 - Cuadrilla de analisis",
+        machine:"Planificador de tiempo",
+        type:"Proporcionalidad inversa",
+        label:"Tiempo programado",
+        unit:"dias",
+        min:6,
+        max:16,
+        step:0.1,
+        start:12,
+        small:0.1,
+        big:1,
+        target:9.33,
+        tolerance:0.15,
+        displayDenominator:"dias",
+        contract:"Con mas analistas, recalcula el tiempo del proceso manteniendo la productividad individual.",
+        left:{ top:"6 analistas", bottom:"14 dias" },
+        right:{ top:"9 analistas", bottom:"?" },
+        info:[
+          ["Equipo inicial","6 analistas en 14 dias"],
+          ["Nuevo equipo","9 analistas"],
+          ["Condicion","Tiempo correcto para la nueva cuadrilla"]
+        ],
+        explanation:"En relacion inversa: trabajadores x tiempo = constante. 6 x 14 = 9 x t, entonces t = 9,33 dias.",
+        under:"El cronograma queda demasiado corto.",
+        over:"Se sobreestima el tiempo y se retrasa la operacion."
+      },
+      {
+        title:"Estacion 6 - Mezclador de sumas",
+        machine:"Sumador de porciones",
+        type:"Suma de fracciones",
+        label:"Numerador del resultado",
+        unit:"",
+        min:0,
+        max:12,
+        step:1,
+        start:2,
+        small:1,
+        big:2,
+        target:7,
+        tolerance:0,
+        displayDenominator:"8",
+        contract:"Calcula el numerador de 3/8 + 1/2. El denominador final sera 8.",
+        left:{ top:"3", bottom:"8" },
+        right:{ top:"? + 1/2", bottom:"8" },
+        info:[
+          ["Operacion","3/8 + 1/2"],
+          ["Denominador comun","8"],
+          ["Respuesta","7/8"]
+        ],
+        explanation:"1/2 equivale a 4/8. Entonces 3/8 + 4/8 = 7/8.",
+        under:"La mezcla queda incompleta porque faltan octavos.",
+        over:"La mezcla tiene octavos de mas."
+      },
+      {
+        title:"Estacion 7 - Prensa multiplicadora",
+        machine:"Multiplicador de piezas",
+        type:"Multiplicacion de fracciones",
+        label:"Numerador del producto",
+        unit:"",
+        min:0,
+        max:20,
+        step:1,
+        start:6,
+        small:1,
+        big:2,
+        target:10,
+        tolerance:0,
+        displayDenominator:"21",
+        contract:"Calcula el numerador de 2/3 x 5/7. El denominador final sera 21.",
+        left:{ top:"2 x 5", bottom:"3 x 7" },
+        right:{ top:"?", bottom:"21" },
+        info:[
+          ["Operacion","2/3 x 5/7"],
+          ["Multiplica arriba","2 x 5"],
+          ["Respuesta","10/21"]
+        ],
+        explanation:"Se multiplican numeradores y denominadores: 2 x 5 = 10 y 3 x 7 = 21.",
+        under:"El producto queda por debajo del valor correcto.",
+        over:"El producto queda por encima del valor correcto."
+      },
+      {
+        title:"Estacion 8 - Tunel divisor",
+        machine:"Divisor por reciproco",
+        type:"Division de fracciones",
+        label:"Numerador del resultado",
+        unit:"",
+        min:0,
+        max:24,
+        step:1,
+        start:8,
+        small:1,
+        big:3,
+        target:15,
+        tolerance:0,
+        displayDenominator:"8",
+        contract:"Resuelve 5/6 dividido entre 4/9. El denominador final sera 8.",
+        left:{ top:"5/6", bottom:"div 4/9" },
+        right:{ top:"?", bottom:"8" },
+        info:[
+          ["Operacion","5/6 dividido entre 4/9"],
+          ["Reciproco","5/6 x 9/4"],
+          ["Respuesta","15/8"]
+        ],
+        explanation:"Dividir por 4/9 es multiplicar por 9/4: 5/6 x 9/4 = 45/24, que se simplifica a 15/8.",
+        under:"El resultado no alcanza la cantidad necesaria.",
+        over:"El resultado excede la cantidad necesaria."
+      }
+    ];
+
+    let currentLevel = 0;
+    let score = 0;
+    let lots = 0;
+    let moves = 0;
+    let levelMoves = 0;
+    let totalTime = 0;
+    let bestTime = null;
+    let startTime = Date.now();
+    let timer = null;
+    let guideUsed = false;
+
+    const $ = id => document.getElementById(id);
+
+    function formatValue(value, unit){
+      if(unit === "$"){
+        return "$" + new Intl.NumberFormat("es-CO", { maximumFractionDigits:0 }).format(value);
+      }
+      if(unit){
+        return new Intl.NumberFormat("es-CO", { maximumFractionDigits:2 }).format(value) + " " + unit;
+      }
+      return new Intl.NumberFormat("es-CO", { maximumFractionDigits:2 }).format(value);
+    }
+
+    function formatMachineTop(value, level){
+      if(level.unit === "$"){
+        return "$" + Math.round(value / 1000) + "k";
+      }
+      return new Intl.NumberFormat("es-CO", { maximumFractionDigits:2 }).format(value);
+    }
+
+    function resultText(value, level){
+      return formatValue(value, level.unit) + (level.unit ? "" : "/" + level.displayDenominator);
+    }
+
+    function fractionHtml(top, bottom){
+      return `<div class="fraction"><span class="top">${top}</span><span class="bar"></span><span class="bottom">${bottom}</span></div>`;
+    }
+
+    function getLevel(){ return levels[currentLevel]; }
+
+    function timeNow(){ return (Date.now() - startTime) / 1000; }
+
+    function startClock(){
+      clearInterval(timer);
+      startTime = Date.now();
+      timer = setInterval(() => {
+        $("timer").textContent = timeNow().toFixed(1) + " s";
+      }, 100);
+    }
+
+    function quality(value, target){
+      const maxRange = Math.max(4, Math.abs(Number($("slider").max) - Number($("slider").min)) / 3);
+      const diff = Math.abs(value - target);
+      return Math.max(0, 1 - diff / maxRange);
+    }
+
+    function buildProgressMap(){
+      $("progressMap").innerHTML = levels.map((_, i) => {
+        let cls = "";
+        if(i < currentLevel) cls = "done";
+        if(i === currentLevel) cls = "active";
+        return `<div class="node ${cls}">${i + 1}</div>`;
+      }).join("");
+    }
+
+    function renderLevel(){
+      const level = getLevel();
+      guideUsed = false;
+      levelMoves = 0;
+
+      $("stationTitle").textContent = level.title;
+      $("machineName").textContent = level.machine;
+      $("mathType").textContent = level.type;
+      $("problemTitle").textContent = level.type;
+      $("contractText").textContent = level.contract;
+      $("controlLabel").textContent = level.label;
+      $("leftFraction").innerHTML = fractionHtml(level.left.top, level.left.bottom);
+      $("rightFraction").innerHTML = fractionHtml(level.right.top, level.right.bottom);
+
+      $("slider").disabled = false;
+      $("slider").min = level.min;
+      $("slider").max = level.max;
+      $("slider").step = level.step;
+      $("slider").value = level.start;
+
+      $("infoGrid").innerHTML = level.info.map(item => `
+        <div class="info-item">
+          <small>${item[0]}</small>
+          <strong>${item[1]}</strong>
+        </div>
+      `).join("");
+
+      $("guideBtn").disabled = false;
+      $("sealBtn").disabled = true;
+      buildProgressMap();
+      updateVisuals();
+      startClock();
+      logMessage("Nuevo reto cargado: " + level.title + ".");
+    }
+
+    function updateVisuals(){
+      const level = getLevel();
+      const value = Number($("slider").value);
+      const diff = value - level.target;
+      const absDiff = Math.abs(diff);
+      const stable = absDiff <= level.tolerance;
+      const near = absDiff <= Math.max(2, level.tolerance * 3);
+      const pct = Math.round(quality(value, level.target) * 100);
+
+      $("controlValue").textContent = formatValue(value, level.unit);
+      $("valueDisplay").textContent = formatValue(value, level.unit);
+      $("displayTop").textContent = formatMachineTop(value, level);
+      $("displayBottom").textContent = level.displayDenominator;
+      $("balancePct").textContent = pct + "%";
+      $("statePercent").textContent = pct + "%";
+      $("mixFill").style.height = (22 + pct * .7) + "%";
+      $("sealBtn").disabled = !stable;
+
+      const signal = $("signal");
+      const stateBox = $("stateBox");
+      signal.className = "signal " + (stable ? "good" : near ? "warn" : "bad");
+
+      if(stable){
+        $("mixFill").style.background = "linear-gradient(180deg, #22c55e, #06b6d4)";
+        stateBox.className = "card feedback good";
+        stateBox.innerHTML = `
+          <strong>Sistema estable.</strong><br>
+          El ajuste encaja con el reto. Ya puedes sellar el lote.<br><br>
+          <strong>Resultado:</strong> ${resultText(level.target, level)}
+        `;
+      } else if(near){
+        $("mixFill").style.background = "linear-gradient(180deg, #f6bd30, #fb923c)";
+        stateBox.className = "card feedback warn";
+        stateBox.innerHTML = `
+          <strong>Casi listo.</strong><br>
+          Estas ${diff > 0 ? "por encima" : "por debajo"} del valor correcto.<br><br>
+          <strong>Tu ajuste:</strong> ${resultText(value, level)}<br>
+          <strong>Impacto:</strong> ${diff > 0 ? level.over : level.under}
+        `;
+      } else {
+        $("mixFill").style.background = "linear-gradient(180deg, #f97363, #ef4444)";
+        stateBox.className = "card feedback bad";
+        stateBox.innerHTML = `
+          <strong>Sistema desbalanceado.</strong><br>
+          El ajuste todavia no cumple la condicion del reto.<br><br>
+          <strong>Tu ajuste:</strong> ${resultText(value, level)}<br>
+          <strong>Impacto:</strong> ${diff > 0 ? level.over : level.under}
+        `;
+      }
+    }
+
+    function adjust(delta){
+      const level = getLevel();
+      const slider = $("slider");
+      let next = Number(slider.value) + delta;
+      next = Math.max(level.min, Math.min(level.max, next));
+      slider.value = next;
+      moves++;
+      levelMoves++;
+      updateScoreboard();
+      updateVisuals();
+    }
+
+    function updateScoreboard(){
+      $("score").textContent = score;
+      $("lots").textContent = lots;
+      $("moves").textContent = moves;
+      $("totalTime").textContent = totalTime.toFixed(1) + " s";
+      $("bestTime").textContent = bestTime === null ? "-" : bestTime.toFixed(1) + " s";
+    }
+
+    function sealLot(){
+      const level = getLevel();
+      const t = timeNow();
+      clearInterval(timer);
+
+      lots++;
+      totalTime += t;
+      bestTime = bestTime === null ? t : Math.min(bestTime, t);
+
+      const speedBonus = Math.max(0, Math.round(60 - t * 1.8));
+      const moveBonus = Math.max(0, 20 - levelMoves);
+      const guidePenalty = guideUsed ? 20 : 0;
+      const earned = Math.max(45, 100 + speedBonus + moveBonus - guidePenalty);
+
+      score += earned;
+      updateScoreboard();
+      launchConfetti();
+      showToast("Lote sellado: +" + earned + " puntos");
+      logMessage("Estacion " + lots + " sellada en " + t.toFixed(1) + " s. " + level.explanation);
+
+      if(currentLevel < levels.length - 1){
+        currentLevel++;
+        setTimeout(renderLevel, 850);
+      } else {
+        setTimeout(finishGame, 850);
+      }
+    }
+
+    function showGuide(){
+      const level = getLevel();
+      guideUsed = true;
+      $("guideBtn").disabled = true;
+      const stateBox = $("stateBox");
+      stateBox.className = "card feedback warn";
+      stateBox.innerHTML = `
+        <strong>Pista matematica.</strong><br>
+        ${level.explanation}<br><br>
+        <strong>Valor correcto:</strong> ${resultText(level.target, level)}
+      `;
+      logMessage("Pista activada: " + level.explanation);
+    }
+
+    function finishGame(){
+      clearInterval(timer);
+      $("stationTitle").textContent = "Laboratorio completado";
+      $("machineName").textContent = "Forja final";
+      $("mathType").textContent = "Victoria";
+      $("problemTitle").textContent = "Todos los sistemas fueron estabilizados";
+      $("contractText").textContent = "Completaste estaciones de regla de tres, porcentajes, proporcionalidad y fracciones dentro del laboratorio.";
+      $("leftFraction").innerHTML = fractionHtml("OK", levels.length);
+      $("rightFraction").innerHTML = fractionHtml(score, "pts");
+      $("stateBox").className = "card feedback good";
+      $("stateBox").innerHTML = `
+        <strong>Juego completado.</strong><br>
+        Sellaste ${lots} lotes con ${score} puntos en ${totalTime.toFixed(1)} segundos acumulados.
+      `;
+      $("slider").disabled = true;
+      $("sealBtn").disabled = true;
+      $("guideBtn").disabled = true;
+      buildProgressMap();
+      logMessage("Laboratorio finalizado con exito.");
+      showToast("Laboratorio completado");
+    }
+
+    function resetGame(){
+      currentLevel = 0;
+      score = 0;
+      lots = 0;
+      moves = 0;
+      levelMoves = 0;
+      totalTime = 0;
+      bestTime = null;
+      $("logList").innerHTML = `<div class="log-item">El laboratorio esta listo para iniciar el primer lote.</div>`;
+      updateScoreboard();
+      renderLevel();
+      showToast("Juego reiniciado");
+    }
+
+    function showToast(text){
+      const toast = $("toast");
+      toast.textContent = text;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 1500);
+    }
+
+    function logMessage(text){
+      const item = document.createElement("div");
+      item.className = "log-item";
+      item.textContent = text;
+      $("logList").prepend(item);
+    }
+
+    function launchConfetti(){
+      const scene = $("scene");
+      const colors = ["#1d9bf0", "#10b981", "#f97363", "#f6bd30", "#7c3aed"];
+      for(let i = 0; i < 24; i++){
+        const piece = document.createElement("div");
+        piece.className = "confetti";
+        piece.style.left = Math.random() * 92 + "%";
+        piece.style.top = Math.random() * 18 + 18 + "%";
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.transform = `translateY(0) rotate(${Math.random() * 180}deg)`;
+        scene.appendChild(piece);
+        setTimeout(() => piece.remove(), 1000);
+      }
+    }
+
+    $("slider").addEventListener("input", () => {
+      moves++;
+      levelMoves++;
+      updateScoreboard();
+      updateVisuals();
+    });
+
+    $("minusBig").addEventListener("click", () => adjust(-getLevel().big));
+    $("minusSmall").addEventListener("click", () => adjust(-getLevel().small));
+    $("plusSmall").addEventListener("click", () => adjust(getLevel().small));
+    $("plusBig").addEventListener("click", () => adjust(getLevel().big));
+    $("sealBtn").addEventListener("click", sealLot);
+    $("guideBtn").addEventListener("click", showGuide);
+    $("resetBtn").addEventListener("click", resetGame);
+
+    document.addEventListener("keydown", (e) => {
+      if($("slider").disabled) return;
+      if(e.key === "ArrowLeft") adjust(-getLevel().small);
+      if(e.key === "ArrowRight") adjust(getLevel().small);
+      if(e.key === "ArrowDown") adjust(-getLevel().big);
+      if(e.key === "ArrowUp") adjust(getLevel().big);
+      if(e.key === "Enter" && !$("sealBtn").disabled) sealLot();
+      if(e.key.toLowerCase() === "g" && !$("guideBtn").disabled) showGuide();
+    });
+
+    updateScoreboard();
+    renderLevel();
+  </script>
+</body>
+</html>
